@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Markdown工具箱",
+  "version": "261201.0.0",
+  "identifier": "studio.lyra.markdown-toolbox",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{
+      "title": "Markdown工具箱 · v261201A",
+      "width": 1440,
+      "height": 900,
+      "minWidth": 980,
+      "minHeight": 640,
+      "resizable": true
+    }],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "app"]
+  }
+}

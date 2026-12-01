@@ -1,0 +1,21 @@
+[package]
+name = "markdown-toolbox"
+version = "261201.0"
+description = "Markdown工具箱"
+authors = ["Lyrazhou <lyrazhou>"]
+edition = "2021"
+
+[lib]
+name = "markdown_toolbox_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0", features = [] }
+tauri-plugin-dialog = "2.0"
+tauri-plugin-fs = "2.0"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

@@ -1,0 +1,17 @@
+{
+  "name": "markdown-toolbox",
+  "private": true,
+  "version": "261201.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}
