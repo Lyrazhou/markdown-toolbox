@@ -70,3 +70,35 @@ body.exporting-pdf .paper{width:auto!important;min-height:0!important;margin:0!i
 @media print{html[data-theme="dark"] body.exporting-pdf .paper{background:#fff!important;color:#000!important;box-shadow:none!important}html[data-theme="dark"] body.exporting-pdf .paper h1,html[data-theme="dark"] body.exporting-pdf .paper h2,html[data-theme="dark"] body.exporting-pdf .paper h3,html[data-theme="dark"] body.exporting-pdf .paper h4,html[data-theme="dark"] body.exporting-pdf .paper a,html[data-theme="dark"] body.exporting-pdf .paper strong,html[data-theme="dark"] body.exporting-pdf .paper .math-block{color:#000!important}html[data-theme="dark"] body.exporting-pdf .paper blockquote{background:#f4f6f5!important;color:#333!important;border-left-color:#777!important}html[data-theme="dark"] body.exporting-pdf .paper code{background:#eef1f0!important;color:#222!important}html[data-theme="dark"] body.exporting-pdf .paper .code-block{background:#f3f5f4!important;color:#222!important;border-color:#ccc!important}html[data-theme="dark"] body.exporting-pdf .paper .hljs{color:#222!important}}
 html[data-theme="dark"] .preview-panel{background:#0f1719}
 body.exporting-pdf{background:#fff!important}
+
+/* Keep document colors in PDF/print while retaining a white paper background. */
+@media print{
+html[data-theme="dark"] .paper,html[data-theme="dark"] body.exporting-pdf .paper{background:#fff!important;color:#1b2426!important;box-shadow:none!important}
+html[data-theme="dark"] .paper h1,html[data-theme="dark"] .paper h2,html[data-theme="dark"] .paper h3,html[data-theme="dark"] .paper h4,html[data-theme="dark"] body.exporting-pdf .paper h1,html[data-theme="dark"] body.exporting-pdf .paper h2,html[data-theme="dark"] body.exporting-pdf .paper h3,html[data-theme="dark"] body.exporting-pdf .paper h4{color:#173f3d!important}
+html[data-theme="dark"] .paper h2,html[data-theme="dark"] body.exporting-pdf .paper h2{border-bottom-color:#cbd8d4!important}
+html[data-theme="dark"] .paper a,html[data-theme="dark"] body.exporting-pdf .paper a{color:#197e75!important}
+html[data-theme="dark"] .paper strong,html[data-theme="dark"] body.exporting-pdf .paper strong{color:#1b5550!important}
+html[data-theme="dark"] .paper blockquote,html[data-theme="dark"] body.exporting-pdf .paper blockquote{background:#eef4f1!important;color:#536461!important;border-left-color:#69bdb0!important}
+html[data-theme="dark"] .paper code,html[data-theme="dark"] body.exporting-pdf .paper code{background:#e9efec!important;color:#31605b!important}
+html[data-theme="dark"] .paper .code-block,html[data-theme="dark"] body.exporting-pdf .paper .code-block{background:#f3f6f5!important;color:#263333!important;border-color:#d2dcd9!important}
+html[data-theme="dark"] .paper .code-label,html[data-theme="dark"] body.exporting-pdf .paper .code-label{color:#3b726b!important}
+html[data-theme="dark"] .paper .hljs,html[data-theme="dark"] body.exporting-pdf .paper .hljs{color:#263333!important}
+html[data-theme="dark"] .paper .hljs-keyword,html[data-theme="dark"] .paper .hljs-selector-tag,html[data-theme="dark"] .paper .hljs-built_in,html[data-theme="dark"] body.exporting-pdf .paper .hljs-keyword,html[data-theme="dark"] body.exporting-pdf .paper .hljs-selector-tag,html[data-theme="dark"] body.exporting-pdf .paper .hljs-built_in{color:#0c6259!important}
+html[data-theme="dark"] .paper .hljs-string,html[data-theme="dark"] .paper .hljs-attr,html[data-theme="dark"] body.exporting-pdf .paper .hljs-string,html[data-theme="dark"] body.exporting-pdf .paper .hljs-attr{color:#8a5a13!important}
+html[data-theme="dark"] .paper .hljs-comment,html[data-theme="dark"] body.exporting-pdf .paper .hljs-comment{color:#72837f!important}
+html[data-theme="dark"] .paper .hljs-title,html[data-theme="dark"] .paper .hljs-title.function_,html[data-theme="dark"] body.exporting-pdf .paper .hljs-title,html[data-theme="dark"] body.exporting-pdf .paper .hljs-title.function_{color:#245d87!important}
+html[data-theme="dark"] .paper .hljs-number,html[data-theme="dark"] .paper .hljs-literal,html[data-theme="dark"] body.exporting-pdf .paper .hljs-number,html[data-theme="dark"] body.exporting-pdf .paper .hljs-literal{color:#7d3d84!important}
+html[data-theme="dark"] .paper table th,html[data-theme="dark"] .paper table td,html[data-theme="dark"] body.exporting-pdf .paper table th,html[data-theme="dark"] body.exporting-pdf .paper table td{border-bottom-color:#cbd7d3!important;color:#1b2426!important}
+html[data-theme="dark"] .paper table th,html[data-theme="dark"] body.exporting-pdf .paper table th{color:#53716d!important}
+html[data-theme="dark"] .paper hr,html[data-theme="dark"] body.exporting-pdf .paper hr{border-top-color:#cbd8d4!important}
+html[data-theme="dark"] .paper .task,html[data-theme="dark"] body.exporting-pdf .paper .task{border-color:#8aa9a2!important;color:#1f6f65!important}
+html[data-theme="dark"] .paper .task.done,html[data-theme="dark"] body.exporting-pdf .paper .task.done{background:#d8ece7!important;border-color:#69bdb0!important}
+html[data-theme="dark"] .paper .math-block,html[data-theme="dark"] body.exporting-pdf .paper .math-block{color:#173f3d!important}
+html[data-theme="dark"] .paper .math-error,html[data-theme="dark"] body.exporting-pdf .paper .math-error{background:#fff1ed!important;color:#aa5146!important}
+html[data-theme="dark"] .paper .mermaid-placeholder,html[data-theme="dark"] body.exporting-pdf .paper .mermaid-placeholder{background:#f1f5f3!important;border-color:#9eb9b2!important}
+html[data-theme="dark"] .paper .mermaid-label,html[data-theme="dark"] body.exporting-pdf .paper .mermaid-label{color:#3b726b!important}
+html[data-theme="dark"] .paper .mermaid-note,html[data-theme="dark"] body.exporting-pdf .paper .mermaid-note{color:#637b76!important}
+html[data-theme="dark"] .paper .mermaid-placeholder pre,html[data-theme="dark"] body.exporting-pdf .paper .mermaid-placeholder pre{background:#eef3f1!important;color:#263333!important}
+}
+.paper .code-block code{background:transparent;padding:0;border-radius:0;color:inherit;font-size:inherit}
+body.exporting-pdf .paper .code-block code,html[data-theme="dark"] body.exporting-pdf .paper .code-block code{background:transparent!important;padding:0!important;border-radius:0!important;color:inherit!important;font-size:inherit!important}

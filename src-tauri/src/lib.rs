@@ -40,7 +40,7 @@ async fn export_pdf(window: WebviewWindow, path: String) -> Result<(), String> {
                 settings.SetMarginLeft(0.5).map_err(|e| e.to_string())?;
                 settings.SetMarginRight(0.5).map_err(|e| e.to_string())?;
                 settings
-                    .SetShouldPrintBackgrounds(false)
+                    .SetShouldPrintBackgrounds(true)
                     .map_err(|e| e.to_string())?;
                 settings
                     .SetShouldPrintHeaderAndFooter(false)
