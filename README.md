@@ -4,15 +4,15 @@
 
 > 天琴工作室（Lyra studio）出品 - 海舟（Lyrazhou）制作
 
-当前版本：`v261201A`
+当前版本：`v261202A`
 
-## 当前原型
+## 当前开发状态
 
-本仓库已经包含可运行的前端原型和 Tauri 2 桌面壳基础工程。原型支持编辑器、实时预览、编辑器/分栏/预览三种视图，Markdown 文件打开，保存状态反馈，以及 HTML、Word 兼容文档和 PDF 打印入口。
+本仓库正在从交互原型进入正式产品开发。当前已接入 Tauri 原生文件打开、保存、另存为、最近文件记录、自动保存恢复、真实 Markdown 渲染、代码高亮和 KaTeX 数学公式；Mermaid 图形与原生 DOCX 仍在后续迭代中。
 
 ## 技术方案
 
-项目采用 Rust + Tauri 2，前端使用原生 TypeScript/CSS。Windows 端使用系统 WebView2，不要求用户安装 Python、Node.js 或完整运行时。后续可在 Rust 层补充原生文件对话框、DOCX 生成、Windows 文件关联和安装器能力。
+项目采用 Rust + Tauri 2，前端使用 TypeScript/CSS、Marked、Highlight.js 和 KaTeX。Windows 端使用系统 WebView2，不要求用户安装 Python、Node.js 或完整运行时。后续将在 Rust 层补充原生 DOCX 生成、Windows 文件关联和安装器能力。
 
 ## 开发
 

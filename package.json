@@ -1,7 +1,7 @@
 {
   "name": "markdown-toolbox",
   "private": true,
-  "version": "261201.0.0",
+  "version": "261202.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,16 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.1.0",
+    "@types/katex": "^0.16.8",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "highlight.js": "^11.12.0",
+    "katex": "^0.19.1",
+    "marked": "^18.4.0"
   }
 }
