@@ -1,6 +1,6 @@
 [package]
 name = "markdown-toolbox"
-version = "0.261202.2"
+version = "0.261202.3"
 description = "Markdown工具箱"
 authors = ["Lyrazhou <lyrazhou>"]
 edition = "2021"
@@ -16,6 +16,10 @@ tauri-build = { version = "2.0", features = [] }
 tauri = { version = "2.0", features = [] }
 tauri-plugin-dialog = "2.0"
 tauri-plugin-fs = "2.0"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_System_Com"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

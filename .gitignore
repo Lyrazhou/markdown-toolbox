@@ -7,3 +7,5 @@ windows-artifact/
 .env
 .env.*
 !.env.example
+windows-artifact-*/
+src-tauri/gen/

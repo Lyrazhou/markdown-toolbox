@@ -3,6 +3,7 @@ import { marked } from 'marked';
 import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { invoke } from '@tauri-apps/api/core';
 import { open, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
@@ -11,7 +12,7 @@ type ViewMode = 'split' | 'editor' | 'preview';
 type Theme = 'dark' | 'light';
 type RecentDocument = { path: string; name: string; openedAt: number };
 
-const VERSION = 'v261202C';
+const VERSION = 'v261202D';
 const AUTOSAVE_KEY = 'markdown-toolbox.autosave';
 const RECENT_KEY = 'markdown-toolbox.recent';
 const LAST_PATH_KEY = 'markdown-toolbox.last-path';
@@ -62,6 +63,31 @@ function escapeHtml(value: string) {
 
 function basename(path: string) {
   return path.split(/[\\/]/).pop() || path;
+}
+
+function siblingPath(path: string | undefined, name: string) {
+  if (!path) return name;
+  const match = path.match(/^(.*)[\\/][^\\/]+$/);
+  if (!match) return name;
+  return `${match[1]}${path.includes('\\') ? '\\' : '/'}${name}`;
+}
+
+async function waitForPrintLayout() {
+  await Promise.race([
+    document.fonts.ready,
+    new Promise<void>((resolve) => window.setTimeout(resolve, 800))
+  ]);
+  await Promise.race([
+    Promise.all(Array.from(document.images).map((image) => image.complete
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+        image.addEventListener('load', () => resolve(), { once: true });
+        image.addEventListener('error', () => resolve(), { once: true });
+      }))),
+    new Promise<void>((resolve) => window.setTimeout(resolve, 1500))
+  ]);
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  await new Promise<void>((resolve) => window.setTimeout(resolve, 80));
 }
 
 function getRecent(): RecentDocument[] {
@@ -192,30 +218,72 @@ async function exportDocx(base: string) {
   const blob = await Packer.toBlob(document);
   const bytes = new Uint8Array(await blob.arrayBuffer());
   try {
-    const selected = await saveDialog({ defaultPath: `${base}.docx`, filters: [{ name: 'Word 文档', extensions: ['docx'] }] });
+    const selected = await saveDialog({ defaultPath: siblingPath(lastPath(), `${base}.docx`), filters: [{ name: 'Word 文档', extensions: ['docx'] }] });
     if (typeof selected === 'string') { await writeFile(selected, bytes); toast(`已导出 ${basename(selected)}`); return; }
   } catch { /* Browser preview fallback below. */ }
   downloadFile(blob, `${base}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   toast('已下载 DOCX 文档');
 }
 
-function exportDocument(kind: string) {
-  const base = filename.replace(/\.md$/i, '') || '未命名文档';
-  const body = renderMarkdown(markdown);
-  const style = `body{font-family:Microsoft YaHei,SimSun,Arial;max-width:820px;margin:48px auto;line-height:1.8;color:#243033}h1,h2,h3{color:#154d4d}pre{background:#eef3f2;padding:16px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd8d5;padding:8px 12px}.math-block{text-align:center;margin:20px 0}`;
-  if (kind === 'html') downloadFile(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(base)}</title><style>${style}</style><article>${body}</article></html>`, `${base}.html`, 'text/html;charset=utf-8');
-  if (kind === 'word') { void exportDocx(base); document.querySelector('#export-menu')?.classList.remove('open'); return; }
-  if (kind === 'pdf') {
-    const previousMode = viewMode;
-    viewMode = 'preview';
-    render();
-    window.setTimeout(() => {
-      window.print();
-      window.onafterprint = () => { viewMode = previousMode; render(); };
-    }, 80);
+async function exportPdf(base: string) {
+  let selected: string | null;
+  try {
+    selected = await saveDialog({ defaultPath: siblingPath(lastPath(), `${base}.pdf`), filters: [{ name: 'PDF 文档', extensions: ['pdf'] }] });
+  } catch (error) {
+    toast(`无法打开保存对话框：${String(error)}`);
     return;
   }
+  if (typeof selected !== 'string') return;
+  const outputPath = selected.toLowerCase().endsWith('.pdf') ? selected : `${selected}.pdf`;
+
+  const previousMode = viewMode;
+  viewMode = 'preview';
+  document.body.classList.add('exporting-pdf');
+  render();
+  await waitForPrintLayout();
+  toast('正在生成 PDF…');
+  let message: string;
+  try {
+    await invoke('export_pdf', { path: outputPath });
+    message = `已导出 ${basename(outputPath)}`;
+  } catch (error) {
+    message = `PDF 导出失败：${String(error)}`;
+  } finally {
+    document.body.classList.remove('exporting-pdf');
+    viewMode = previousMode;
+    render();
+    toast(message!);
+  }
+}
+
+async function printDocument() {
+  const previousMode = viewMode;
+  viewMode = 'preview';
+  document.body.classList.add('exporting-pdf');
+  render();
+  await waitForPrintLayout();
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    document.body.classList.remove('exporting-pdf');
+    viewMode = previousMode;
+    render();
+  };
+  window.onafterprint = restore;
+  window.print();
+  window.setTimeout(restore, 1000);
+}
+
+function exportDocument(kind: string) {
   document.querySelector('#export-menu')?.classList.remove('open');
+  const base = filename.replace(/\.md$/i, '') || '未命名文档';
+  const body = renderMarkdown(markdown);
+  const style = `body{font-family:Microsoft YaHei,SimSun,Arial;max-width:820px;margin:48px auto;line-height:1.8;color:#243033;background:#fff}h1,h2,h3{color:#154d4d}pre{background:#eef3f2;padding:16px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd8d5;padding:8px 12px}.math-block{text-align:center;margin:20px 0}`;
+  if (kind === 'html') downloadFile(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(base)}</title><style>${style}</style><article>${body}</article></html>`, `${base}.html`, 'text/html;charset=utf-8');
+  if (kind === 'word') { void exportDocx(base); return; }
+  if (kind === 'pdf') { void exportPdf(base); return; }
+  if (kind === 'print') void printDocument();
 }
 
 function toggleTheme() {
@@ -227,7 +295,7 @@ function toggleTheme() {
 
 function render() {
   document.documentElement.dataset.theme = theme;
-  app.innerHTML = `<div class="shell"><aside class="rail"><div class="brand-mark"><span></span><span></span><span></span><i></i></div><div class="rail-separator"></div><button class="rail-button active" title="写作"><span class="rail-icon">✎</span><small>写作</small></button><button class="rail-button" id="recent-btn" title="最近文件"><span class="rail-icon">▱</span><small>最近</small></button><button class="rail-button" id="theme-btn" title="切换主题"><span class="rail-icon">${theme === 'dark' ? '☼' : '☾'}</span><small>${theme === 'dark' ? '浅色' : '深色'}</small></button><div class="rail-bottom"><span class="status-dot"></span><small>就绪</small></div></aside><main class="main"><header class="topbar"><div class="doc-meta"><div class="doc-icon">M</div><div><div class="doc-name">${escapeHtml(filename)}</div><div class="doc-state"><span class="live-dot ${saved ? '' : 'unsaved'}"></span>${saved ? '已保存' : '有未保存修改'}</div></div></div><div class="top-actions"><button class="ghost-button" id="new-btn">新建 <kbd>Ctrl N</kbd></button><button class="ghost-button" id="open-btn">打开文件 <kbd>Ctrl O</kbd></button><button class="ghost-button" id="save-btn">保存 <kbd>Ctrl S</kbd></button><button class="ghost-button" id="save-as-btn">另存为</button><button class="primary-button" id="export-btn">导出 <span>⌄</span></button></div></header><section class="workspace"><div class="workspace-head"><div class="breadcrumbs"><span>我的文档</span><b>/</b><strong>${escapeHtml(filename.replace(/\.md$/, ''))}</strong></div><div class="view-switcher"><button class="switch ${viewMode === 'editor' ? 'selected' : ''}" data-view="editor">编辑器</button><button class="switch ${viewMode === 'split' ? 'selected' : ''}" data-view="split">分栏</button><button class="switch ${viewMode === 'preview' ? 'selected' : ''}" data-view="preview">预览</button></div></div><div class="panels ${viewMode}"><section class="editor-panel"><div class="panel-label"><span>MARKDOWN</span><span class="panel-hint">正在编辑</span></div><textarea id="editor" spellcheck="false" aria-label="Markdown 编辑器">${escapeHtml(markdown)}</textarea><div class="editor-footer"><span>Markdown</span><span>UTF-8</span><span>换行：LF</span></div></section><section class="preview-panel"><div class="panel-label"><span>预览</span><span class="panel-hint">实时渲染</span></div><article class="paper">${renderMarkdown(markdown)}</article></section></div></section><footer class="statusbar"><div><span class="footer-brand">Markdown工具箱</span><span class="version">${VERSION}</span></div><div><span>${documentStats()}</span><span>Windows 桌面版</span></div></footer></main></div><div class="recent-popover" id="recent-popover"><div class="menu-title">最近打开</div>${getRecent().length ? getRecent().map((item) => `<button class="recent-item" data-recent-path="${escapeHtml(item.path)}"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.path)}</small></button>`).join('') : '<div class="empty-recent">还没有最近打开的文档</div>'}</div><div class="export-menu" id="export-menu"><div class="menu-title">导出当前文档</div><button data-export="pdf"><span class="menu-symbol pdf">P</span><span><b>PDF 文档</b><small>直接打开系统打印对话框</small></span></button><button data-export="word"><span class="menu-symbol word">W</span><span><b>Word DOCX</b><small>生成真正的 .docx 文件</small></span></button><button data-export="html"><span class="menu-symbol html">H</span><span><b>HTML 网页</b><small>保留预览样式</small></span></button></div><div class="toast" id="toast"></div>`;
+  app.innerHTML = `<div class="shell"><aside class="rail"><div class="brand-mark"><span></span><span></span><span></span><i></i></div><div class="rail-separator"></div><button class="rail-button active" title="写作"><span class="rail-icon">✎</span><small>写作</small></button><button class="rail-button" id="recent-btn" title="最近文件"><span class="rail-icon">▱</span><small>最近</small></button><button class="rail-button" id="theme-btn" title="切换主题"><span class="rail-icon">${theme === 'dark' ? '☼' : '☾'}</span><small>${theme === 'dark' ? '浅色' : '深色'}</small></button><div class="rail-bottom"><span class="status-dot"></span><small>就绪</small></div></aside><main class="main"><header class="topbar"><div class="doc-meta"><div class="doc-icon">M</div><div><div class="doc-name">${escapeHtml(filename)}</div><div class="doc-state"><span class="live-dot ${saved ? '' : 'unsaved'}"></span>${saved ? '已保存' : '有未保存修改'}</div></div></div><div class="top-actions"><button class="ghost-button" id="new-btn">新建 <kbd>Ctrl N</kbd></button><button class="ghost-button" id="open-btn">打开文件 <kbd>Ctrl O</kbd></button><button class="ghost-button" id="save-btn">保存 <kbd>Ctrl S</kbd></button><button class="ghost-button" id="save-as-btn">另存为</button><button class="primary-button" id="export-btn">导出 <span>⌄</span></button></div></header><section class="workspace"><div class="workspace-head"><div class="breadcrumbs"><span>我的文档</span><b>/</b><strong>${escapeHtml(filename.replace(/\.md$/, ''))}</strong></div><div class="view-switcher"><button class="switch ${viewMode === 'editor' ? 'selected' : ''}" data-view="editor">编辑器</button><button class="switch ${viewMode === 'split' ? 'selected' : ''}" data-view="split">分栏</button><button class="switch ${viewMode === 'preview' ? 'selected' : ''}" data-view="preview">预览</button></div></div><div class="panels ${viewMode}"><section class="editor-panel"><div class="panel-label"><span>MARKDOWN</span><span class="panel-hint">正在编辑</span></div><textarea id="editor" spellcheck="false" aria-label="Markdown 编辑器">${escapeHtml(markdown)}</textarea><div class="editor-footer"><span>Markdown</span><span>UTF-8</span><span>换行：LF</span></div></section><section class="preview-panel"><div class="panel-label"><span>预览</span><span class="panel-hint">实时渲染</span></div><article class="paper">${renderMarkdown(markdown)}</article></section></div></section><footer class="statusbar"><div><span class="footer-brand">Markdown工具箱</span><span class="version">${VERSION}</span></div><div><span>${documentStats()}</span><span>Windows 桌面版</span></div></footer></main></div><div class="recent-popover" id="recent-popover"><div class="menu-title">最近打开</div>${getRecent().length ? getRecent().map((item) => `<button class="recent-item" data-recent-path="${escapeHtml(item.path)}"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.path)}</small></button>`).join('') : '<div class="empty-recent">还没有最近打开的文档</div>'}</div><div class="export-menu" id="export-menu"><div class="menu-title">导出当前文档</div><button data-export="pdf"><span class="menu-symbol pdf">P</span><span><b>导出 PDF 文件</b><small>直接保存，不经过打印机</small></span></button><button data-export="print"><span class="menu-symbol print">⌘</span><span><b>打印</b><small>打开系统打印对话框</small></span></button><button data-export="word"><span class="menu-symbol word">W</span><span><b>Word DOCX</b><small>生成真正的 .docx 文件</small></span></button><button data-export="html"><span class="menu-symbol html">H</span><span><b>HTML 网页</b><small>保留预览样式</small></span></button></div><div class="toast" id="toast"></div>`;
   bindEvents();
 }
 
