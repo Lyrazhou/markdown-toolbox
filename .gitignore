@@ -1,6 +1,7 @@
 node_modules/
 dist/
 src-tauri/target/
+windows-artifact/
 .DS_Store
 *.log
 .env
