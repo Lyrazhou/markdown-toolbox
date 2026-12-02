@@ -11,7 +11,7 @@ type ViewMode = 'split' | 'editor' | 'preview';
 type Theme = 'dark' | 'light';
 type RecentDocument = { path: string; name: string; openedAt: number };
 
-const VERSION = 'v261202B';
+const VERSION = 'v261202C';
 const AUTOSAVE_KEY = 'markdown-toolbox.autosave';
 const RECENT_KEY = 'markdown-toolbox.recent';
 const LAST_PATH_KEY = 'markdown-toolbox.last-path';
@@ -151,6 +151,16 @@ async function openDocument() {
   input.click();
 }
 
+function newDocument() {
+  markdown = '';
+  filename = '未命名文档.md';
+  currentPath = undefined;
+  saved = true;
+  localStorage.removeItem(AUTOSAVE_KEY);
+  render();
+  toast('已新建空白文档');
+}
+
 async function saveDocument(saveAs = false) {
   try {
     if (currentPath && !saveAs) { await writeTextFile(currentPath, markdown); saved = true; localStorage.removeItem(AUTOSAVE_KEY); render(); toast('文档已保存'); return; }
@@ -217,7 +227,7 @@ function toggleTheme() {
 
 function render() {
   document.documentElement.dataset.theme = theme;
-  app.innerHTML = `<div class="shell"><aside class="rail"><div class="brand-mark"><span></span><span></span><span></span><i></i></div><div class="rail-separator"></div><button class="rail-button active" title="写作"><span class="rail-icon">✎</span><small>写作</small></button><button class="rail-button" id="recent-btn" title="最近文件"><span class="rail-icon">▱</span><small>最近</small></button><button class="rail-button" id="theme-btn" title="切换主题"><span class="rail-icon">${theme === 'dark' ? '☼' : '☾'}</span><small>${theme === 'dark' ? '浅色' : '深色'}</small></button><div class="rail-bottom"><span class="status-dot"></span><small>就绪</small></div></aside><main class="main"><header class="topbar"><div class="doc-meta"><div class="doc-icon">M</div><div><div class="doc-name">${escapeHtml(filename)}</div><div class="doc-state"><span class="live-dot ${saved ? '' : 'unsaved'}"></span>${saved ? '已保存' : '有未保存修改'}</div></div></div><div class="top-actions"><button class="ghost-button" id="open-btn">打开文件 <kbd>Ctrl O</kbd></button><button class="ghost-button" id="save-btn">保存 <kbd>Ctrl S</kbd></button><button class="ghost-button" id="save-as-btn">另存为</button><button class="primary-button" id="export-btn">导出 <span>⌄</span></button></div></header><section class="workspace"><div class="workspace-head"><div class="breadcrumbs"><span>我的文档</span><b>/</b><strong>${escapeHtml(filename.replace(/\.md$/, ''))}</strong></div><div class="view-switcher"><button class="switch ${viewMode === 'editor' ? 'selected' : ''}" data-view="editor">编辑器</button><button class="switch ${viewMode === 'split' ? 'selected' : ''}" data-view="split">分栏</button><button class="switch ${viewMode === 'preview' ? 'selected' : ''}" data-view="preview">预览</button></div></div><div class="panels ${viewMode}"><section class="editor-panel"><div class="panel-label"><span>MARKDOWN</span><span class="panel-hint">正在编辑</span></div><textarea id="editor" spellcheck="false" aria-label="Markdown 编辑器">${escapeHtml(markdown)}</textarea><div class="editor-footer"><span>Markdown</span><span>UTF-8</span><span>换行：LF</span></div></section><section class="preview-panel"><div class="panel-label"><span>预览</span><span class="panel-hint">实时渲染</span></div><article class="paper">${renderMarkdown(markdown)}</article></section></div></section><footer class="statusbar"><div><span class="footer-brand">Markdown工具箱</span><span class="version">${VERSION}</span></div><div><span>${documentStats()}</span><span>Windows 桌面版</span></div></footer></main></div><div class="recent-popover" id="recent-popover"><div class="menu-title">最近打开</div>${getRecent().length ? getRecent().map((item) => `<button class="recent-item" data-recent-path="${escapeHtml(item.path)}"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.path)}</small></button>`).join('') : '<div class="empty-recent">还没有最近打开的文档</div>'}</div><div class="export-menu" id="export-menu"><div class="menu-title">导出当前文档</div><button data-export="pdf"><span class="menu-symbol pdf">P</span><span><b>PDF 文档</b><small>直接打开系统打印对话框</small></span></button><button data-export="word"><span class="menu-symbol word">W</span><span><b>Word DOCX</b><small>生成真正的 .docx 文件</small></span></button><button data-export="html"><span class="menu-symbol html">H</span><span><b>HTML 网页</b><small>保留预览样式</small></span></button></div><div class="toast" id="toast"></div>`;
+  app.innerHTML = `<div class="shell"><aside class="rail"><div class="brand-mark"><span></span><span></span><span></span><i></i></div><div class="rail-separator"></div><button class="rail-button active" title="写作"><span class="rail-icon">✎</span><small>写作</small></button><button class="rail-button" id="recent-btn" title="最近文件"><span class="rail-icon">▱</span><small>最近</small></button><button class="rail-button" id="theme-btn" title="切换主题"><span class="rail-icon">${theme === 'dark' ? '☼' : '☾'}</span><small>${theme === 'dark' ? '浅色' : '深色'}</small></button><div class="rail-bottom"><span class="status-dot"></span><small>就绪</small></div></aside><main class="main"><header class="topbar"><div class="doc-meta"><div class="doc-icon">M</div><div><div class="doc-name">${escapeHtml(filename)}</div><div class="doc-state"><span class="live-dot ${saved ? '' : 'unsaved'}"></span>${saved ? '已保存' : '有未保存修改'}</div></div></div><div class="top-actions"><button class="ghost-button" id="new-btn">新建 <kbd>Ctrl N</kbd></button><button class="ghost-button" id="open-btn">打开文件 <kbd>Ctrl O</kbd></button><button class="ghost-button" id="save-btn">保存 <kbd>Ctrl S</kbd></button><button class="ghost-button" id="save-as-btn">另存为</button><button class="primary-button" id="export-btn">导出 <span>⌄</span></button></div></header><section class="workspace"><div class="workspace-head"><div class="breadcrumbs"><span>我的文档</span><b>/</b><strong>${escapeHtml(filename.replace(/\.md$/, ''))}</strong></div><div class="view-switcher"><button class="switch ${viewMode === 'editor' ? 'selected' : ''}" data-view="editor">编辑器</button><button class="switch ${viewMode === 'split' ? 'selected' : ''}" data-view="split">分栏</button><button class="switch ${viewMode === 'preview' ? 'selected' : ''}" data-view="preview">预览</button></div></div><div class="panels ${viewMode}"><section class="editor-panel"><div class="panel-label"><span>MARKDOWN</span><span class="panel-hint">正在编辑</span></div><textarea id="editor" spellcheck="false" aria-label="Markdown 编辑器">${escapeHtml(markdown)}</textarea><div class="editor-footer"><span>Markdown</span><span>UTF-8</span><span>换行：LF</span></div></section><section class="preview-panel"><div class="panel-label"><span>预览</span><span class="panel-hint">实时渲染</span></div><article class="paper">${renderMarkdown(markdown)}</article></section></div></section><footer class="statusbar"><div><span class="footer-brand">Markdown工具箱</span><span class="version">${VERSION}</span></div><div><span>${documentStats()}</span><span>Windows 桌面版</span></div></footer></main></div><div class="recent-popover" id="recent-popover"><div class="menu-title">最近打开</div>${getRecent().length ? getRecent().map((item) => `<button class="recent-item" data-recent-path="${escapeHtml(item.path)}"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.path)}</small></button>`).join('') : '<div class="empty-recent">还没有最近打开的文档</div>'}</div><div class="export-menu" id="export-menu"><div class="menu-title">导出当前文档</div><button data-export="pdf"><span class="menu-symbol pdf">P</span><span><b>PDF 文档</b><small>直接打开系统打印对话框</small></span></button><button data-export="word"><span class="menu-symbol word">W</span><span><b>Word DOCX</b><small>生成真正的 .docx 文件</small></span></button><button data-export="html"><span class="menu-symbol html">H</span><span><b>HTML 网页</b><small>保留预览样式</small></span></button></div><div class="toast" id="toast"></div>`;
   bindEvents();
 }
 
@@ -225,6 +235,7 @@ function bindEvents() {
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => button.addEventListener('click', () => { viewMode = button.dataset.view as ViewMode; render(); }));
   const editor = document.querySelector<HTMLTextAreaElement>('#editor');
   editor?.addEventListener('input', () => { markdown = editor.value; saved = false; const paper = document.querySelector('.paper'); if (paper) paper.innerHTML = renderMarkdown(markdown); const status = document.querySelector('.statusbar'); if (status) status.querySelector('div:last-child')!.innerHTML = `<span>${documentStats()}</span><span>Windows 桌面版</span>`; updateAutosave(); });
+  document.querySelector('#new-btn')?.addEventListener('click', newDocument);
   document.querySelector('#open-btn')?.addEventListener('click', () => void openDocument());
   document.querySelector('#save-btn')?.addEventListener('click', () => void saveDocument());
   document.querySelector('#save-as-btn')?.addEventListener('click', () => void saveDocument(true));
@@ -233,7 +244,7 @@ function bindEvents() {
   document.querySelector('#recent-btn')?.addEventListener('click', () => document.querySelector('#recent-popover')?.classList.toggle('open'));
   document.querySelectorAll<HTMLButtonElement>('[data-recent-path]').forEach((button) => button.addEventListener('click', async () => { try { const path = button.dataset.recentPath!; markdown = await readTextFile(path); currentPath = path; filename = basename(path); saved = true; rememberRecent(path, filename); render(); toast(`已打开 ${filename}`); } catch { toast('最近文件无法读取，可能已经移动或删除'); } }));
   document.querySelectorAll<HTMLButtonElement>('[data-export]').forEach((button) => button.addEventListener('click', () => exportDocument(button.dataset.export!)));
-  document.addEventListener('keydown', (event) => { if (!(event.ctrlKey || event.metaKey)) return; if (event.key.toLowerCase() === 's') { event.preventDefault(); void saveDocument(); } if (event.key.toLowerCase() === 'o') { event.preventDefault(); void openDocument(); } });
+  document.addEventListener('keydown', (event) => { if (!(event.ctrlKey || event.metaKey)) return; if (event.key.toLowerCase() === 's') { event.preventDefault(); void saveDocument(); } if (event.key.toLowerCase() === 'n') { event.preventDefault(); newDocument(); } if (event.key.toLowerCase() === 'o') { event.preventDefault(); void openDocument(); } });
 }
 
 render();

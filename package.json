@@ -1,7 +1,7 @@
 {
   "name": "markdown-toolbox",
   "private": true,
-  "version": "261202.1.0",
+  "version": "261202.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
