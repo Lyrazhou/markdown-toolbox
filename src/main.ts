@@ -11,7 +11,7 @@ type ViewMode = 'split' | 'editor' | 'preview';
 type Theme = 'dark' | 'light';
 type RecentDocument = { path: string; name: string; openedAt: number };
 
-const VERSION = 'v261202A';
+const VERSION = 'v261202B';
 const AUTOSAVE_KEY = 'markdown-toolbox.autosave';
 const RECENT_KEY = 'markdown-toolbox.recent';
 const LAST_PATH_KEY = 'markdown-toolbox.last-path';
