@@ -13,6 +13,8 @@ use webview2_com::PrintToPdfCompletedHandler;
 #[cfg(target_os = "windows")]
 use windows::core::{Interface, HSTRING, PCWSTR};
 
+use tauri::Emitter;
+
 #[cfg(target_os = "windows")]
 #[tauri::command]
 async fn export_pdf(window: WebviewWindow, path: String) -> Result<(), String> {
@@ -88,12 +90,47 @@ async fn export_pdf(_window: tauri::WebviewWindow, _path: String) -> Result<(), 
     Err("PDF 直接导出仅支持 Windows 桌面版。".to_string())
 }
 
+#[tauri::command]
+fn startup_files() -> Vec<String> {
+    std::env::args()
+        .skip(1)
+        .filter(|argument| !argument.starts_with('-'))
+        .filter(|argument| {
+            std::path::Path::new(argument)
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .map(|extension| {
+                    matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")
+                })
+                .unwrap_or(false)
+        })
+        .collect()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            let paths: Vec<String> = argv
+                .into_iter()
+                .filter(|argument| !argument.starts_with('-'))
+                .filter(|argument| {
+                    std::path::Path::new(argument)
+                        .extension()
+                        .and_then(|extension| extension.to_str())
+                        .map(|extension| {
+                            matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")
+                        })
+                        .unwrap_or(false)
+                })
+                .collect();
+            if !paths.is_empty() {
+                let _ = app.emit("markdown-toolbox://open-files", paths);
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![export_pdf])
+        .invoke_handler(tauri::generate_handler![export_pdf, startup_files])
         .run(tauri::generate_context!())
         .expect("error while running Markdown工具箱");
 }

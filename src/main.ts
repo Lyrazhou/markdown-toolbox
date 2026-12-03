@@ -4,6 +4,8 @@ import hljs from 'highlight.js/lib/common';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
@@ -12,7 +14,7 @@ type ViewMode = 'split' | 'editor' | 'preview';
 type Theme = 'dark' | 'light';
 type RecentDocument = { path: string; name: string; openedAt: number };
 
-const VERSION = 'v261202E';
+const VERSION = 'v261203A';
 const AUTOSAVE_KEY = 'markdown-toolbox.autosave';
 const RECENT_KEY = 'markdown-toolbox.recent';
 const LAST_PATH_KEY = 'markdown-toolbox.last-path';
@@ -53,6 +55,7 @@ let viewMode: ViewMode = 'split';
 let theme: Theme = (localStorage.getItem(THEME_KEY) as Theme) || 'dark';
 let saved = true;
 let autosaveTimer: number | undefined;
+let dragDepth = 0;
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
 marked.setOptions({ gfm: true, breaks: true });
@@ -63,6 +66,30 @@ function escapeHtml(value: string) {
 
 function basename(path: string) {
   return path.split(/[\\/]/).pop() || path;
+}
+
+function isMarkdownPath(path: string) {
+  return /\.(md|markdown)$/i.test(path);
+}
+
+async function openPath(path: string, showToast = true) {
+  if (!isMarkdownPath(path)) {
+    if (showToast) toast('仅支持打开 .md 或 .markdown 文件');
+    return false;
+  }
+  try {
+    markdown = await readTextFile(path);
+    currentPath = path;
+    filename = basename(path);
+    saved = true;
+    rememberRecent(path, filename);
+    render();
+    if (showToast) toast(`已打开 ${filename}`);
+    return true;
+  } catch {
+    if (showToast) toast(`无法读取 ${basename(path)}`);
+    return false;
+  }
 }
 
 function siblingPath(path: string | undefined, name: string) {
@@ -169,12 +196,52 @@ async function openDocument() {
   try {
     const selected = await open({ defaultPath: lastPath(), multiple: false, directory: false, filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }] });
     if (typeof selected === 'string') {
-      markdown = await readTextFile(selected); currentPath = selected; filename = basename(selected); saved = true; rememberRecent(selected, filename); render(); toast(`已打开 ${filename}`); return;
+      await openPath(selected);
+      return;
     }
   } catch { /* Browser preview fallback below. */ }
   const input = document.createElement('input'); input.type = 'file'; input.accept = '.md,.markdown,.txt';
   input.onchange = () => { const file = input.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { markdown = String(reader.result); filename = file.name; currentPath = undefined; saved = true; render(); toast(`已打开 ${file.name}`); }; reader.readAsText(file); };
   input.click();
+}
+
+function setDropHighlight(active: boolean) {
+  document.body.classList.toggle('dragging-file', active);
+}
+
+async function handleDroppedPaths(paths: string[]) {
+  const path = paths.find(isMarkdownPath);
+  if (!path) {
+    toast('请拖入 .md 或 .markdown 文件');
+    return;
+  }
+  await openPath(path);
+}
+
+async function initializeFileIngress() {
+  try {
+    const startupPaths = await invoke<string[]>('startup_files');
+    const path = startupPaths.find(isMarkdownPath);
+    if (path) await openPath(path);
+  } catch { /* Browser preview or older build. */ }
+
+  await getCurrentWindow().onDragDropEvent(async (event) => {
+    if (event.payload.type === 'enter') {
+      dragDepth += 1;
+      setDropHighlight(true);
+    } else if (event.payload.type === 'leave') {
+      dragDepth = 0;
+      setDropHighlight(false);
+    } else if (event.payload.type === 'drop') {
+      dragDepth = 0;
+      setDropHighlight(false);
+      await handleDroppedPaths(event.payload.paths);
+    }
+  });
+  await listen<string[]>('markdown-toolbox://open-files', async (event) => {
+    const path = event.payload.find(isMarkdownPath);
+    if (path) await openPath(path);
+  });
 }
 
 function newDocument() {
@@ -310,9 +377,10 @@ function bindEvents() {
   document.querySelector('#theme-btn')?.addEventListener('click', toggleTheme);
   document.querySelector('#export-btn')?.addEventListener('click', () => document.querySelector('#export-menu')?.classList.toggle('open'));
   document.querySelector('#recent-btn')?.addEventListener('click', () => document.querySelector('#recent-popover')?.classList.toggle('open'));
-  document.querySelectorAll<HTMLButtonElement>('[data-recent-path]').forEach((button) => button.addEventListener('click', async () => { try { const path = button.dataset.recentPath!; markdown = await readTextFile(path); currentPath = path; filename = basename(path); saved = true; rememberRecent(path, filename); render(); toast(`已打开 ${filename}`); } catch { toast('最近文件无法读取，可能已经移动或删除'); } }));
+  document.querySelectorAll<HTMLButtonElement>('[data-recent-path]').forEach((button) => button.addEventListener('click', async () => { await openPath(button.dataset.recentPath!); }));
   document.querySelectorAll<HTMLButtonElement>('[data-export]').forEach((button) => button.addEventListener('click', () => exportDocument(button.dataset.export!)));
   document.addEventListener('keydown', (event) => { if (!(event.ctrlKey || event.metaKey)) return; if (event.key.toLowerCase() === 's') { event.preventDefault(); void saveDocument(); } if (event.key.toLowerCase() === 'n') { event.preventDefault(); newDocument(); } if (event.key.toLowerCase() === 'o') { event.preventDefault(); void openDocument(); } });
 }
 
 render();
+void initializeFileIngress();
