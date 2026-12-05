@@ -1,3 +1,4 @@
+use std::path::{Path, PathBuf};
 #[cfg(target_os = "windows")]
 use std::sync::mpsc;
 #[cfg(target_os = "windows")]
@@ -13,7 +14,43 @@ use webview2_com::PrintToPdfCompletedHandler;
 #[cfg(target_os = "windows")]
 use windows::core::{Interface, HSTRING, PCWSTR};
 
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
+
+fn is_supported_text_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "md" | "markdown" | "txt"
+            )
+        })
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+fn read_document_text(path: String) -> Result<String, String> {
+    let path = PathBuf::from(path);
+    if !is_supported_text_path(&path) {
+        return Err("仅支持打开 .md、.markdown 或 .txt 文件".to_string());
+    }
+    let contents = std::fs::read_to_string(&path)
+        .map_err(|error| format!("无法读取 {}：{error}", path.display()))?;
+    Ok(contents
+        .strip_prefix('\u{feff}')
+        .unwrap_or(&contents)
+        .to_string())
+}
+
+#[tauri::command]
+fn write_document_text(path: String, contents: String) -> Result<(), String> {
+    let path = PathBuf::from(path);
+    let has_extension = path.extension().is_some();
+    if has_extension && !is_supported_text_path(&path) {
+        return Err("仅支持保存 .md、.markdown 或 .txt 文件".to_string());
+    }
+    std::fs::write(&path, contents).map_err(|error| format!("无法保存 {}：{error}", path.display()))
+}
 
 #[cfg(target_os = "windows")]
 #[tauri::command]
@@ -95,15 +132,7 @@ fn startup_files() -> Vec<String> {
     std::env::args()
         .skip(1)
         .filter(|argument| !argument.starts_with('-'))
-        .filter(|argument| {
-            std::path::Path::new(argument)
-                .extension()
-                .and_then(|extension| extension.to_str())
-                .map(|extension| {
-                    matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")
-                })
-                .unwrap_or(false)
-        })
+        .filter(|argument| is_supported_text_path(Path::new(argument)))
         .collect()
 }
 
@@ -114,23 +143,24 @@ pub fn run() {
             let paths: Vec<String> = argv
                 .into_iter()
                 .filter(|argument| !argument.starts_with('-'))
-                .filter(|argument| {
-                    std::path::Path::new(argument)
-                        .extension()
-                        .and_then(|extension| extension.to_str())
-                        .map(|extension| {
-                            matches!(extension.to_ascii_lowercase().as_str(), "md" | "markdown")
-                        })
-                        .unwrap_or(false)
-                })
+                .filter(|argument| is_supported_text_path(Path::new(argument)))
                 .collect();
             if !paths.is_empty() {
                 let _ = app.emit("markdown-toolbox://open-files", paths);
             }
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .invoke_handler(tauri::generate_handler![export_pdf, startup_files])
+        .invoke_handler(tauri::generate_handler![
+            export_pdf,
+            startup_files,
+            read_document_text,
+            write_document_text
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Markdown工具箱");
 }

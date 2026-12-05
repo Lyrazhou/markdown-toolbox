@@ -106,3 +106,20 @@ html[data-theme="dark"] .paper .mermaid-placeholder pre,html[data-theme="dark"] 
 }
 .paper .code-block code{background:transparent;padding:0;border-radius:0;color:inherit;font-size:inherit}
 body.exporting-pdf .paper .code-block code,html[data-theme="dark"] body.exporting-pdf .paper .code-block code{background:transparent!important;padding:0!important;border-radius:0!important;color:inherit!important;font-size:inherit!important}
+
+/* Resizable split view */
+.split-divider{display:none;position:relative;cursor:col-resize;background:#0f1719;touch-action:none;z-index:2}
+.panels.split .split-divider{display:block}
+.panels.split .editor-panel{border-right:0}
+.split-divider::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;transform:translateX(-50%);background:#2a3b3d;transition:background .15s,width .15s}
+.split-divider span{position:absolute;left:50%;top:50%;width:5px;height:46px;transform:translate(-50%,-50%);border-radius:3px;background:#5c807d;box-shadow:0 0 0 1px rgba(105,213,197,.08);transition:background .15s}
+.split-divider:hover::before,.split-divider.active::before,body.resizing-split .split-divider::before{background:#69d5c5;width:2px}
+.split-divider:hover span,.split-divider.active span,body.resizing-split .split-divider span{background:#69d5c5}
+body.resizing-split{cursor:col-resize;user-select:none}
+html[data-theme="light"] .split-divider{background:#dce7e3}
+html[data-theme="light"] .split-divider::before{background:#c1d1cc}
+html[data-theme="light"] .split-divider span{background:#9bb5ae}
+html[data-theme="light"] .split-divider:hover::before,html[data-theme="light"] .split-divider.active::before,html[data-theme="light"] body.resizing-split .split-divider::before{background:#2d9a8d}
+html[data-theme="light"] .split-divider:hover span,html[data-theme="light"] .split-divider.active span,html[data-theme="light"] body.resizing-split .split-divider span{background:#2d9a8d}
+body.exporting-pdf .split-divider{display:none!important}
+@media print{.split-divider{display:none!important}}

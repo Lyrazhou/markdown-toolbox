@@ -1,6 +1,6 @@
 [package]
 name = "markdown-toolbox"
-version = "0.261203.1"
+version = "0.261206.1"
 description = "Markdown工具箱"
 authors = ["Lyrazhou <lyrazhou>"]
 edition = "2021"
